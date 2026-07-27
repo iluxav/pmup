@@ -267,13 +267,14 @@ func TestConflictWithAnotherPmupAppIsAttributed(t *testing.T) {
 		return err == nil
 	})
 
-	// App b's router wants a's instance port (base+1) — held by a's
-	// *child*, so attribution must map child → supervisor via the pgid.
+	// App b's router wants a's instance port (base+1). The spec-level
+	// ownership check rejects this at registration, naming the owner —
+	// before any runtime conflict can even happen.
 	out, code := e.pmup("up", "b", "--port", fmt.Sprint(base+1), "--", fixtureBin)
 	if code == 0 {
 		t.Fatalf("up b exited 0 despite port conflict:\n%s", out)
 	}
-	if !strings.Contains(out, `belongs to pmup app "a"`) || !strings.Contains(out, "pmup down a") {
+	if !strings.Contains(out, `assigned to app "a"`) {
 		t.Errorf("conflict not attributed to pmup app a:\n%s", out)
 	}
 }
@@ -324,6 +325,24 @@ func TestUpWithChangedPortRestartsOnNewPort(t *testing.T) {
 		return err == nil && id == "0"
 	})
 	waitFor(t, "old port freed", 10*time.Second, func() bool { return portFree(base) })
+}
+
+func TestPortClaimedByAnotherAppIsRejected(t *testing.T) {
+	e := newEnv(t)
+	base := freeBase(t, 2)
+	e.must("up", "a", "--port", fmt.Sprint(base), "--", fixtureBin)
+	e.must("down", "a")
+
+	// a is stopped, but it still *owns* the port range in its spec: two
+	// apps on one base port can never run together, so reject loudly at
+	// registration instead of 503ing confusingly at runtime.
+	out, code := e.pmup("up", "b", "--port", fmt.Sprint(base), "--", fixtureBin)
+	if code == 0 {
+		t.Fatalf("registering b on a's port exited 0:\n%s", out)
+	}
+	if !strings.Contains(out, `"a"`) {
+		t.Errorf("error should name the owning app:\n%s", out)
+	}
 }
 
 func TestAddVerbIsGone(t *testing.T) {
