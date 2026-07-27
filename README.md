@@ -18,8 +18,6 @@ and macOS).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/iluxav/pmup/main/install.sh | sh
-# or on macOS:
-brew install iluxav/pmup/pmup
 ```
 
 The installer verifies checksums and honours `PMUP_VERSION=vX.Y.Z` to pin a

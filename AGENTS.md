@@ -434,8 +434,9 @@ Requirements:
 - `set -eu`, download to a temp dir, `trap` cleanup.
 - Print the installed version and a one-line next step on success.
 
-Also publish a Homebrew tap via GoReleaser (`brews:`) — for macOS users
-`brew install` beats curl-pipe-sh, and it costs about six lines of config.
+No Homebrew tap: the checksummed `install.sh` covers macOS well enough, and
+a tap means a second repo and a cross-repo push token to babysit. Decided
+against it after v0.0.1.
 
 ---
 
@@ -446,7 +447,7 @@ pmup up (register+start) / down / re / ls / log / scale / rm
 supervisor:  flock, re-exec, setsid, group kill, backoff, crash breaker
 router:      round-robin, passive health, WS + SSE correct
 ports:       base + contiguous block, pre-flight, named conflict diagnosis
-release:     tagged binaries for 4 targets, checksummed install.sh, brew tap
+release:     tagged binaries for 4 targets, checksummed install.sh
 ```
 
 `pmup boot` ships after. It is the least-used verb in a local-dev tool — nobody

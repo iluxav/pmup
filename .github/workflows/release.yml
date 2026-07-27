@@ -24,6 +24,3 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Pushing the brew formula to a separate tap repo needs a PAT
-          # with repo scope on iluxav/homebrew-pmup.
-          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
