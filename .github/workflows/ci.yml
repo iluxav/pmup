@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        go: ["1.25", "1.24"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: vet
+        run: go vet ./...
+      # Race detector on everything is non-negotiable: the router pool is
+      # read on every request and written on every scale change (AGENTS.md).
+      - name: test
+        run: go test -race -short -count=1 ./...
+      - name: long tests (websocket idle)
+        if: matrix.go == '1.25' && matrix.os == 'ubuntu-latest'
+        run: go test -race -count=1 -run TestWebSocketSurvivesIdle -timeout 5m ./integration/
