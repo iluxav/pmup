@@ -81,22 +81,34 @@ func TestFailoverSkipsDeadInstance(t *testing.T) {
 
 func TestNoInstances503(t *testing.T) {
 	p := NewPool()
+	p.Name = "api"
 	front := httptest.NewServer(p)
 	defer front.Close()
-	code, _ := get(t, front.URL)
+	code, body := get(t, front.URL)
 	if code != 503 {
 		t.Errorf("status = %d, want 503", code)
 	}
+	if !strings.Contains(body, "pmup log api") {
+		t.Errorf("503 body should point at the logs, got %q", body)
+	}
 }
 
-func TestAllInstancesDown503(t *testing.T) {
+func TestAllInstancesDown503ExplainsPORT(t *testing.T) {
 	p := NewPool()
+	p.Name = "api"
 	p.SetPorts([]int{deadPort(t), deadPort(t)})
 	front := httptest.NewServer(p)
 	defer front.Close()
-	code, _ := get(t, front.URL)
+	code, body := get(t, front.URL)
 	if code != 503 {
 		t.Errorf("status = %d, want 503", code)
+	}
+	// The single most common cause is an app that ignores the PORT env
+	// var — the error must say so (AGENTS.md: error quality is a feature).
+	for _, want := range []string{"PORT", "pmup log api"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("503 body missing %q, got %q", want, body)
+		}
 	}
 }
 

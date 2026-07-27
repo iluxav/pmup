@@ -58,6 +58,9 @@ func ensure(sp *spec.Spec) error {
 	if err := sp.ValidatePortRange(); err != nil {
 		return err
 	}
+	if err := checkPortOwnership(sp); err != nil {
+		return err
+	}
 	live, err := state.LiveInstances(sp.Name)
 	if err != nil {
 		return err
@@ -120,6 +123,32 @@ func ensure(sp *spec.Spec) error {
 		return err
 	}
 	return verifyUp(sp, missing)
+}
+
+// checkPortOwnership rejects a port range that overlaps another registered
+// app's range — even a stopped one. Two apps on one base port can never run
+// together, so fail loudly at registration instead of 503ing confusingly at
+// runtime when the second one starts.
+func checkPortOwnership(sp *spec.Spec) error {
+	if sp.Port == 0 {
+		return nil
+	}
+	specs, err := spec.List()
+	if err != nil {
+		return err
+	}
+	lo, hi := sp.RouterPort(), sp.InstancePort(sp.Scale-1)
+	for _, other := range specs {
+		if other.Name == sp.Name || other.Port == 0 {
+			continue
+		}
+		olo, ohi := other.RouterPort(), other.InstancePort(other.Scale-1)
+		if lo <= ohi && olo <= hi {
+			return fmt.Errorf("ports %d-%d are assigned to app %q (%d-%d) — pick another --port, or pmup rm %s",
+				lo, hi, other.Name, olo, ohi, other.Name)
+		}
+	}
+	return nil
 }
 
 // preflight wraps portcheck's named-holder error with what the app needed

@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -38,6 +40,9 @@ type target struct {
 // Pool is the round-robin target set. Read on every request, written on
 // every scale change — hence the copy-on-read snapshot under RWMutex.
 type Pool struct {
+	// Name of the app, used to make 503 bodies actionable.
+	Name string
+
 	mu      sync.RWMutex
 	targets []*target
 	next    atomic.Uint64
@@ -107,7 +112,7 @@ func (w *tracker) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 func (p *Pool) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ts := p.snapshot()
 	if len(ts) == 0 {
-		http.Error(w, "no instances running", http.StatusServiceUnavailable)
+		http.Error(w, "no instances running"+p.logHint(), http.StatusServiceUnavailable)
 		return
 	}
 
@@ -185,5 +190,21 @@ func (p *Pool) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.Error(w, "all instances down", http.StatusServiceUnavailable)
+	// The most common cause by far: the app ignores the PORT env var and
+	// binds its own hardcoded port. Say so instead of shrugging.
+	var ports []string
+	for _, t := range ts {
+		ports = append(ports, strconv.Itoa(t.port))
+	}
+	msg := fmt.Sprintf(
+		"all instances down — nothing answered on port(s) %s; the app must listen on the PORT env var pmup sets (or take {{.Port}} as an argument)%s",
+		strings.Join(ports, ", "), p.logHint())
+	http.Error(w, msg, http.StatusServiceUnavailable)
+}
+
+func (p *Pool) logHint() string {
+	if p.Name == "" {
+		return ""
+	}
+	return " — see pmup log " + p.Name
 }

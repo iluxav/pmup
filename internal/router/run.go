@@ -35,6 +35,7 @@ func Run(name string) error {
 	lock.WriteMeta(state.Meta{PID: os.Getpid(), Port: sp.Port, StartedAt: time.Now()})
 
 	pool := NewPool()
+	pool.Name = name
 	pool.SetPorts(livePorts(name))
 	go func() {
 		for range time.Tick(time.Second) {

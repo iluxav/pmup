@@ -130,6 +130,10 @@ func upWithCommand(name string, cmdArgs []string, port int, dir string, extraEnv
 	if err := s.ValidatePortRange(); err != nil {
 		return err
 	}
+	// Reject before saving, so a conflicting definition is never stored.
+	if err := checkPortOwnership(s); err != nil {
+		return err
+	}
 
 	if old != nil && sameDefinition(old, s, extraEnv) {
 		// Unchanged: keep the original add-time env/cwd snapshot and
