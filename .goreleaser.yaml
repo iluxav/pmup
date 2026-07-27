@@ -20,16 +20,3 @@ checksum:
 
 changelog:
   use: github-native
-
-brews:
-  - repository:
-      owner: iluxav
-      name: homebrew-pmup
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    homepage: https://github.com/iluxav/pmup
-    description: Tiny process supervisor for local development
-    license: MIT
-    install: |
-      bin.install "pmup"
-    test: |
-      system "#{bin}/pmup", "version"
