@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -342,6 +344,27 @@ func TestPortClaimedByAnotherAppIsRejected(t *testing.T) {
 	}
 	if !strings.Contains(out, `"a"`) {
 		t.Errorf("error should name the owning app:\n%s", out)
+	}
+}
+
+func TestCustomLogPath(t *testing.T) {
+	e := newEnv(t)
+	base := freeBase(t, 1)
+	logFile := filepath.Join(t.TempDir(), "logs", "api.log")
+	e.must("up", "api", "--port", fmt.Sprint(base), "--log", logFile, "--", fixtureBin)
+	waitFor(t, "server up", 10*time.Second, func() bool {
+		_, err := whoami(e, base)
+		return err == nil
+	})
+
+	// Output lands in the chosen file, and `pmup log` reads it from there.
+	waitFor(t, "custom log file to have content", 5*time.Second, func() bool {
+		b, err := os.ReadFile(logFile)
+		return err == nil && strings.Contains(string(b), "listening")
+	})
+	out := e.must("log", "api", "-n", "5")
+	if !strings.Contains(out, "listening") {
+		t.Errorf("pmup log did not read the custom path:\n%s", out)
 	}
 }
 

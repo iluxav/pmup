@@ -24,7 +24,8 @@ func cmdRm(args []string) error {
 		return err
 	}
 	for i := 0; i < max(sp.Scale, 1)+16; i++ { // sweep past old scales too
-		os.Remove(state.LogPath(name, i))
+		os.Remove(sp.LogPath(i))
+		os.Remove(state.LogPath(name, i)) // default location too, in case --log changed
 		os.Remove(state.InstanceLockPath(name, i))
 	}
 	os.Remove(state.RouterLogPath(name))

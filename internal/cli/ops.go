@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"syscall"
@@ -35,7 +36,7 @@ func spawnDetached(logPath string, verb string, args ...string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(state.LogDir(), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return err
 	}
 	logf, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
@@ -110,7 +111,7 @@ func ensure(sp *spec.Spec) error {
 	}
 	for _, i := range missing {
 		os.Remove(state.InstanceLockPath(sp.Name, i)) // clear stale "failed" marker
-		if err := spawnDetached(state.LogPath(sp.Name, i), "__supervise", sp.Name, strconv.Itoa(i)); err != nil {
+		if err := spawnDetached(sp.LogPath(i), "__supervise", sp.Name, strconv.Itoa(i)); err != nil {
 			return err
 		}
 	}

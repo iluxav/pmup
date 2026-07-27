@@ -20,7 +20,7 @@ func isolate(t *testing.T) {
 
 func addApp(t *testing.T, name string, argv []string, port, scale int) {
 	t.Helper()
-	s, err := spec.New(name, argv, t.TempDir(), nil, port, scale)
+	s, err := spec.New(name, argv, t.TempDir(), nil, port, scale, "")
 	if err != nil {
 		t.Fatal(err)
 	}

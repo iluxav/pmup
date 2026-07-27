@@ -21,12 +21,13 @@ curl -fsSL https://raw.githubusercontent.com/iluxav/pmup/main/install.sh | sh
 ```
 
 The installer verifies checksums and honours `PMUP_VERSION=vX.Y.Z` to pin a
-release.
+release. It also installs a `pm` alias (skipped if a different `pm` is
+already on your PATH), so `pm up api -s 4` works too.
 
 ## Commands
 
 ```
-pmup up   [name] [-s N] [--port N] [--dir PATH] [-e K=V] [-- <cmd...>]
+pmup up   [name] [-s N] [--port N] [--dir PATH] [--log PATH] [-e K=V] [-- <cmd...>]
                                   start (alias: start)
 pmup down    [name]               stop    (alias: stop)
 pmup re      [name]               restart (alias: restart)
@@ -86,7 +87,10 @@ App definitions live in your platform's per-user config directory — one JSON
 file per app: `~/Library/Application Support/pmup/apps/<name>.json` on macOS,
 `~/.config/pmup/apps/<name>.json` on Linux (`$XDG_CONFIG_HOME` overrides).
 Locks live in `$XDG_RUNTIME_DIR`/`$TMPDIR`, logs in `~/.local/state/pmup/`
-(capped at ~10MB each).
+(capped at ~10MB each). `--log PATH` at registration redirects an app's log
+to a file of your choice (relative paths resolve against the app's dir);
+instance 0 writes to the exact path, instance N to `name.N.ext`, or use a
+`{{.Instance}}` template in the path for full control.
 
 The working directory and environment are snapshotted when the app is
 registered, so a later bare `pmup up` behaves the same from any terminal,

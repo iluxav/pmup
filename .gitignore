@@ -1,3 +1,5 @@
 /pmup
 /dist/
 *.test
+AGENTS.md
+/.claude

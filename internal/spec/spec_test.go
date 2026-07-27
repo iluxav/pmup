@@ -42,7 +42,7 @@ func TestNewSnapshotsEnvAndCwd(t *testing.T) {
 	isolate(t)
 	t.Setenv("PMUP_TEST_SENTINEL", "42")
 	dir := t.TempDir()
-	s, err := New("api", []string{"sh", "-c", "true"}, dir, []string{"EXTRA=1"}, 3000, 1)
+	s, err := New("api", []string{"sh", "-c", "true"}, dir, []string{"EXTRA=1"}, 3000, 1, "")
 	if err != nil {
 		t.Fatalf("New failed: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestNewSnapshotsEnvAndCwd(t *testing.T) {
 
 func TestNewRejectsMissingBinary(t *testing.T) {
 	isolate(t)
-	_, err := New("api", []string{"definitely-not-a-real-binary-xyz"}, t.TempDir(), nil, 0, 1)
+	_, err := New("api", []string{"definitely-not-a-real-binary-xyz"}, t.TempDir(), nil, 0, 1, "")
 	if err == nil {
 		t.Fatal("New with missing binary: got nil, want error")
 	}
@@ -71,7 +71,7 @@ func TestNewRejectsMissingBinary(t *testing.T) {
 
 func TestSaveLoadRoundtrip(t *testing.T) {
 	isolate(t)
-	s, err := New("api", []string{"sh", "-c", "true"}, t.TempDir(), nil, 3000, 4)
+	s, err := New("api", []string{"sh", "-c", "true"}, t.TempDir(), nil, 3000, 4, "")
 	if err != nil {
 		t.Fatalf("New failed: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestLoadMissingAppSaysSo(t *testing.T) {
 func TestListReturnsAllSpecs(t *testing.T) {
 	isolate(t)
 	for _, n := range []string{"a", "b"} {
-		s, err := New(n, []string{"sh", "-c", "true"}, t.TempDir(), nil, 0, 1)
+		s, err := New(n, []string{"sh", "-c", "true"}, t.TempDir(), nil, 0, 1, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +125,7 @@ func TestListReturnsAllSpecs(t *testing.T) {
 
 func TestDeleteRemovesSpec(t *testing.T) {
 	isolate(t)
-	s, _ := New("api", []string{"sh", "-c", "true"}, t.TempDir(), nil, 0, 1)
+	s, _ := New("api", []string{"sh", "-c", "true"}, t.TempDir(), nil, 0, 1, "")
 	s.Save()
 	if err := Delete("api"); err != nil {
 		t.Fatalf("Delete failed: %v", err)

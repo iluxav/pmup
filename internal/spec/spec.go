@@ -25,6 +25,7 @@ type Spec struct {
 	Env   []string `json:"env"`            // full environment snapshot at add time, plus -e extras
 	Port  int      `json:"port,omitempty"` // router port; 0 means no ports, no router
 	Scale int      `json:"scale"`
+	Log   string   `json:"log,omitempty"` // custom log path base; empty = state dir default
 }
 
 var reserved = map[string]bool{
@@ -56,8 +57,9 @@ func ValidateName(name string) error {
 
 // New builds a Spec, snapshotting the current environment and resolving dir
 // and the binary to absolute paths. extraEnv entries (-e K=V) are appended
-// after the snapshot so they win on duplicate keys.
-func New(name string, cmd []string, dir string, extraEnv []string, port, scale int) (*Spec, error) {
+// after the snapshot so they win on duplicate keys. logPath ("" for the
+// default) is resolved against the app dir.
+func New(name string, cmd []string, dir string, extraEnv []string, port, scale int, logPath string) (*Spec, error) {
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
@@ -88,6 +90,9 @@ func New(name string, cmd []string, dir string, extraEnv []string, port, scale i
 			return nil, err
 		}
 	}
+	if logPath != "" && !filepath.IsAbs(logPath) {
+		logPath = filepath.Join(absDir, logPath)
+	}
 	argv := append([]string{bin}, cmd[1:]...)
 	return &Spec{
 		Name:  name,
@@ -96,6 +101,7 @@ func New(name string, cmd []string, dir string, extraEnv []string, port, scale i
 		Env:   append(os.Environ(), extraEnv...),
 		Port:  port,
 		Scale: scale,
+		Log:   logPath,
 	}, nil
 }
 
@@ -172,6 +178,28 @@ func (s *Spec) InstancePort(i int) int {
 		return 0
 	}
 	return s.Port + 1 + i
+}
+
+// LogPath is where instance i's output goes. Default: the state dir. With
+// a custom base path, instance 0 gets it verbatim and higher instances get
+// ".<i>" inserted before the extension — the files must stay separate for
+// per-instance attribution in `pmup log`. A {{.Instance}} template in the
+// path takes full control instead.
+func (s *Spec) LogPath(i int) string {
+	if s.Log == "" {
+		return state.LogPath(s.Name, i)
+	}
+	if strings.Contains(s.Log, "{{") {
+		if out, err := ExpandArgs([]string{s.Log}, s.InstancePort(i), i); err == nil {
+			return out[0]
+		}
+		return s.Log
+	}
+	if i == 0 {
+		return s.Log
+	}
+	ext := filepath.Ext(s.Log)
+	return fmt.Sprintf("%s.%d%s", strings.TrimSuffix(s.Log, ext), i, ext)
 }
 
 // ValidatePortRange rejects port+scale combinations whose contiguous block

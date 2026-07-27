@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/iluxav/pmup/internal/spec"
-	"github.com/iluxav/pmup/internal/state"
 )
 
 func cmdLog(args []string) error {
@@ -38,7 +37,7 @@ func cmdLog(args []string) error {
 		return err
 	}
 	if only >= max(sp.Scale, 1) {
-		if _, serr := os.Stat(state.LogPath(name, only)); serr != nil {
+		if _, serr := os.Stat(sp.LogPath(only)); serr != nil {
 			return fmt.Errorf("%s has no instance %d (scale is %d)", name, only, sp.Scale)
 		}
 	}
@@ -48,7 +47,7 @@ func cmdLog(args []string) error {
 		if only >= 0 && i != only {
 			continue
 		}
-		files = append(files, logFile{path: state.LogPath(name, i), prefix: fmt.Sprintf("[%d] ", i)})
+		files = append(files, logFile{path: sp.LogPath(i), prefix: fmt.Sprintf("[%d] ", i)})
 	}
 	if only < 0 && len(files) == 1 {
 		files[0].prefix = "" // single instance: no noise

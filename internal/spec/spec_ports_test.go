@@ -19,7 +19,7 @@ func TestNewResolvesRelativeCmdAgainstDir(t *testing.T) {
 
 	// `pmup add api --dir <dir> -- ./bin/server` run from elsewhere must
 	// resolve against dir, not the CLI's cwd.
-	s, err := New("api", []string{"./bin/server"}, dir, nil, 0, 1)
+	s, err := New("api", []string{"./bin/server"}, dir, nil, 0, 1, "")
 	if err != nil {
 		t.Fatalf("New failed: %v", err)
 	}

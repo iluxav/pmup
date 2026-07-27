@@ -54,6 +54,15 @@ main() {
     fi
     install -m 0755 "$tmp/pmup" "$dest/pmup"
 
+    # Short alias: pm. Never clobber an unrelated pm on PATH.
+    existing=$(command -v pm 2>/dev/null || true)
+    if [ -z "$existing" ] || [ "$existing" = "$dest/pm" ]; then
+        ln -sf "$dest/pmup" "$dest/pm"
+        echo "installed pm alias -> $dest/pmup"
+    else
+        echo "note: skipping pm alias — $existing already exists"
+    fi
+
     echo "installed $("$dest/pmup" version) to $dest/pmup"
     case ":$PATH:" in
         *":$dest:"*) ;;

@@ -42,6 +42,7 @@ func cmdUp(args []string) error {
 	fs.IntVar(scale, "scale", -1, "number of instances")
 	port := fs.Int("port", 0, "base port (router binds it; instances get port+1..port+N)")
 	dir := fs.String("dir", "", "working directory (default: current)")
+	logPath := fs.String("log", "", "log file path (default: state dir); {{.Instance}} templates")
 	var extraEnv envFlag
 	fs.Var(&extraEnv, "e", "extra env var K=V (repeatable)")
 	name, err := parseNameAndFlags(fs, pmupArgs)
@@ -56,7 +57,7 @@ func cmdUp(args []string) error {
 	}
 
 	if len(cmdArgs) > 0 {
-		return upWithCommand(name, cmdArgs, *port, *dir, extraEnv, *scale)
+		return upWithCommand(name, cmdArgs, *port, *dir, extraEnv, *scale, *logPath)
 	}
 	if defFlagsSet(fs) {
 		return fmt.Errorf("--port/--dir/-e define the app — include the command too: pmup up %s [flags] -- <cmd...>", name)
@@ -91,7 +92,7 @@ func cmdUp(args []string) error {
 func defFlagsSet(fs *flag.FlagSet) bool {
 	set := false
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "port" || f.Name == "dir" || f.Name == "e" {
+		if f.Name == "port" || f.Name == "dir" || f.Name == "e" || f.Name == "log" {
 			set = true
 		}
 	})
@@ -101,7 +102,7 @@ func defFlagsSet(fs *flag.FlagSet) bool {
 // upWithCommand registers the app if it is new, updates it if the
 // definition changed (restarting a running app onto the new definition),
 // or just starts it if nothing changed.
-func upWithCommand(name string, cmdArgs []string, port int, dir string, extraEnv []string, scale int) error {
+func upWithCommand(name string, cmdArgs []string, port int, dir string, extraEnv []string, scale int, logPath string) error {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -123,7 +124,7 @@ func upWithCommand(name string, cmdArgs []string, port int, dir string, extraEnv
 		}
 	}
 
-	s, err := spec.New(name, cmdArgs, dir, extraEnv, port, newScale)
+	s, err := spec.New(name, cmdArgs, dir, extraEnv, port, newScale, logPath)
 	if err != nil {
 		return err
 	}
@@ -175,7 +176,7 @@ func upWithCommand(name string, cmdArgs []string, port int, dir string, extraEnv
 // user asked for. Env snapshots differ run to run by nature, so only the
 // explicitly requested -e entries are compared.
 func sameDefinition(old, new *spec.Spec, extraEnv []string) bool {
-	if !slices.Equal(old.Cmd, new.Cmd) || old.Dir != new.Dir || old.Port != new.Port {
+	if !slices.Equal(old.Cmd, new.Cmd) || old.Dir != new.Dir || old.Port != new.Port || old.Log != new.Log {
 		return false
 	}
 	for _, kv := range extraEnv {

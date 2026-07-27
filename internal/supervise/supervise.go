@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -65,10 +66,11 @@ func Run(name string, index int) error {
 	sport := sp.InstancePort(index)
 	lock.WriteMeta(state.Meta{PID: os.Getpid(), Port: sport, StartedAt: time.Now()})
 
-	if err := os.MkdirAll(state.LogDir(), 0o700); err != nil {
+	logPath := sp.LogPath(index)
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return err
 	}
-	logf, err := os.OpenFile(state.LogPath(name, index), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	logf, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
